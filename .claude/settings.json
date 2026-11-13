@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(playwright-cli*)",
+      "Bash(playwright*)",
+      "Bash(npx playwright*)",
+      "Bash(npm run:*)",
+      "Bash(npm test)",
+      "Bash(npm install)",
+      "Bash(node scripts/generate-allure-report.js)",
+      "Bash(cd:*)",
+      "Bash(node explore*)",
+      "Bash(node explore-temp3.js)",
+      "Bash(npm install *)",
+      "Bash(npx tsc *)"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "playwright-test",
+    "Salesforce DX"
+  ],
+  "worktree": {
+    "bgIsolation": "none"
+  }
+}
