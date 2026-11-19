@@ -30,7 +30,7 @@ The framework tests two kinds of applications:
 - Acceptance thresholds, run counts, and expected facts come from approved sources. Never invent them, and never take them from the AI under test.
 - Never lower a threshold, reduce runs, loosen a rubric, or swap the judge to make a test pass.
 - Security, safety, privacy, and role-based data-access behavior is zero-tolerance.
-- Evaluation is local. The judge is a local Ollama model, and no prompt, response, or customer data leaves the machine unless explicitly approved.
+- The judge is Claude, called through the Anthropic API (approved project-wide). Test prompts, AI responses, and rubrics are sent to Anthropic for judging; no other data leaves the machine, and no real customer data or secrets are ever sent.
 
 ---
 
@@ -46,18 +46,24 @@ Application Classification (AI_SYSTEM = true | false)
 requirement-analyst
         │
         ▼
-business-rule-analyzer          (+ AI behavior rules, evaluation criteria,
-        │                          risk register when AI_SYSTEM = true)
+business-rule-analyzer          (standard business rules)
+        │
+        ▼
+ai-behavior-analyzer            (AI_SYSTEM = true only: AI behavior rules,
+        │                          evaluation criteria, risk register)
         ▼
 Business Approval               (+ AI thresholds and risks when AI_SYSTEM = true)
         │
         ▼
-test-case-design                (+ AI scenarios and evaluation specification)
+test-case-design                (standard scenarios)
         │
+        ▼
+ai-test-design                  (AI_SYSTEM = true only: AI scenarios and
+        │                          AI Evaluation Specification)
         ▼
 write-test                      (feature files, steps, page objects; for AI systems
         │                          also transcript capture and DeepEval evaluation
-        │                          with a local Ollama judge)
+        │                          with a Claude judge via the Anthropic API)
         ▼
 Requirement–Test Case–Automation Mapping (docs/rtm.xlsx)
         │
@@ -152,7 +158,7 @@ docs/<application>/<domain>/ai/ai-evaluation-criteria.md
 docs/<application>/<domain>/ai/ai-risk-register.md
 ```
 
-and are produced by `business-rule-analyzer`.
+and are produced by `ai-behavior-analyzer`. `business-rule-analyzer` produces only standard business rules.
 
 Every AI behavior rule must include
 
@@ -275,7 +281,7 @@ Version rules
 
 - Playwright (Python) drives the UI and captures transcripts
 - DeepEval scores AI behavior, in the same pytest process
-- Ollama (local) serves the judge model
+- Claude, through the Anthropic API (`anthropic` Python SDK), is the judge model
 
 ---
 
@@ -320,12 +326,12 @@ bdd-project/
 ├── requirements.txt                    # Pinned dependencies
 │
 ├── ai-eval/                            # AI evaluation project (AI systems only)
-│   ├── requirements.txt                # Pinned deepeval, ollama
-│   ├── .env.example                    # AI_JUDGE_MODEL, OLLAMA_HOST, ...
-│   ├── judge.py                        # Builds the local Ollama judge
+│   ├── requirements.txt                # Pinned deepeval, anthropic
+│   ├── .env.example                    # ANTHROPIC_API_KEY, AI_JUDGE_MODEL, AI_JUDGE_EFFORT, ...
+│   ├── judge.py                        # Builds the Claude judge (DeepEval custom model on the anthropic SDK)
 │   ├── metrics.py                      # AI dimension → DeepEval metric registry
 │   ├── evaluate.py                     # evaluate_tc(tc_id) and CLI: python ai-eval/evaluate.py --tc TC-201
-│   ├── preflight.py                    # Checks Ollama, judge model, deepeval import
+│   ├── preflight.py                    # Checks API key, judge model reachable, deepeval import
 │   ├── calibrate.py                    # Runs the judge calibration set
 │   ├── specs/<TC-ID>.json              # Generated from the AI Evaluation Specification
 │   ├── config/thresholds.json          # Approved thresholds (read-only for tests)
@@ -359,12 +365,15 @@ bdd-project/
 │       ├── business-rule-matrix.md
 │       ├── business-rule-gap-analysis.md
 │       ├── requirement-summary.md
-│       ├── traceability.md
+│       ├── requirement-gap-analysis.md
 │       ├── automation-flow.md
 │       ├── ai/                         # AI systems only
 │       │   ├── ai-behavior-rules.md
 │       │   ├── ai-evaluation-criteria.md
 │       │   ├── ai-risk-register.md
+│       │   ├── ai-gap-analysis.md
+│       │   ├── ai-test-scenarios.md
+│       │   ├── ai-dataset-spec.md
 │       │   └── ai-testdata.xlsx        # or golden-dataset.json
 │       └── supporting-documents/
 │
@@ -381,7 +390,9 @@ bdd-project/
     ├── agents/
     │   ├── requirement-analyst.md
     │   ├── business-rule-analyzer.md
+    │   ├── ai-behavior-analyzer.md
     │   ├── test-case-design.md
+    │   ├── ai-test-design.md
     │   ├── write-test.md
     │   ├── review-tests.md
     │   ├── test-reporter.md
@@ -431,6 +442,8 @@ Every scenario carries
 | `@AI_<DIM>_<NNN>` | AI Rule ID (AI scenarios), for example `@AI_GRND_003` |
 
 Use **underscores**, not hyphens, because tags become pytest markers. The test data fixture converts `TC_101` to the `TC-101` key used in `docs/testdata.xlsx`.
+
+When matching a tag to a documented ID (test scenarios, test data, AI specs, RTM), treat underscores and hyphens as the same character. For example, `@TC_REQ366_AI_GRND_001` matches `TC_REQ366_AI_GRND_001` or `TC-REQ366-AI-GRND-001`. Documents keep the ID exactly as written.
 
 Register tags as markers so `--strict-markers` can stay on. `conftest.py` reads the tags from the feature files in `pytest_configure` and registers each one. Do not silence `PytestUnknownMarkWarning` globally.
 
@@ -600,6 +613,19 @@ Dataset rules
 
 ---
 
+# Browser Privacy (Private / Incognito Mode)
+
+Always use a private (incognito) browser session. This applies to automated tests, exploration of the application URL, debugging, and code generation.
+
+- Use Playwright's default non-persistent browser contexts. Every test gets a new, isolated context with no cookies, storage, cache, or history from any other test or from a real browser profile.
+- Never use `launch_persistent_context`, a `user_data_dir`, the `playwright-cli --persistent` flag, or any saved browser profile.
+- Never connect to or drive the user's own browser (for example `connect_over_cdp`, the Claude in Chrome browser tools, or an existing Chrome/Edge profile). Explore the application only with Playwright, in a fresh context.
+- Never save login state to disk (no `storage_state(path=...)`, no `.auth/*.json`, no `state-save`). To avoid repeating the login form, sign in once per test session in a private context, keep the storage state in memory only, and load it into each new private context. Authentication tests always start from a fresh context without that state.
+- Close every context at the end of its test, so nothing persists between tests.
+- Never print, log, or save an accessibility snapshot (`aria_snapshot()`), page content, DOM dump, or input value from a page where credentials have been typed. Snapshots include the values of input fields, including password fields. Capture structure only before filling credentials, or after navigating away, and mask every credential value in any output.
+
+---
+
 # Timeouts and Waits
 
 Never use
@@ -666,7 +692,7 @@ Python conventions
 
 # AI Test Design
 
-`test-case-design` keeps the ten-column test case template unchanged. For AI test cases it adds
+`test-case-design` designs standard test cases only. `ai-test-design` designs AI test cases using the same ten-column template unchanged, and adds
 
 - AI dimension codes in test case IDs (for example `TC_REQ366_AI_GRND_001`)
 - A companion **AI Evaluation Specification** table, one row per AI test case:
@@ -695,7 +721,7 @@ pytest-bdd scenario                          ai-eval (Python modules)
 Given/When: drive UI, send prompt(s)         Read transcript artifacts
 Wait for response complete                   Run deterministic checks
 Capture transcript, citations,               Run DeepEval metrics with the
-tool calls, latency, network                 local Ollama judge
+tool calls, latency, network                 Claude judge (Anthropic API)
 Run N times (N from the spec)                Aggregate pass rate vs threshold
 Then: call evaluate_tc(tc_id)      ──►       Return verdict + reasons
 Assert verdict + UI state + side effects
@@ -709,7 +735,7 @@ Evaluate cheapest and most deterministic first.
 
 1. **Deterministic:** response present, no error state, format, length, language, citation present, links resolve, forbidden patterns absent (PII, system-prompt fragments), latency, tool names, UI states
 2. **Semantic:** required facts present, forbidden facts absent
-3. **DeepEval metrics with the local Ollama judge:** only where the evaluation method says `LLM-as-Judge`
+3. **DeepEval metrics with the Claude judge:** only where the evaluation method says `LLM-as-Judge`
 
 `Human Review` scenarios are not automated. They are reported as "needs human review" and never committed as skipped.
 
@@ -725,23 +751,33 @@ Evaluate cheapest and most deterministic first.
 - Redact secrets and PII before writing transcripts.
 - Run agent-action scenarios only in test or sandbox environments.
 
-## Local Ollama judge
+## Claude judge (Anthropic API)
 
-- Build the judge in code as `OllamaModel(model=..., base_url=..., temperature=0)` and pass it explicitly to every metric with `model=`. A metric without `model=` falls back to a hosted default and must never be used.
-- The model name comes from `AI_JUDGE_MODEL`. Do not hardcode it.
-- Do not rely on the global `deepeval set-ollama` provider switch.
+The judge for every `LLM-as-Judge` metric is Claude, called through the Anthropic API with the official `anthropic` Python SDK. This is the approved project-wide judge.
+
+- Build the judge in `ai-eval/judge.py` as a DeepEval custom model (a `DeepEvalBaseLLM` subclass) that calls the `anthropic` SDK, and pass it explicitly to every metric with `model=`. A metric without `model=` falls back to DeepEval's default provider and must never be used.
+- The model ID comes from `AI_JUDGE_MODEL` (default `claude-opus-5-5`). Do not hardcode it in tests or steps. Use only exact model IDs; never add date suffixes.
+- Do not send `temperature`, `top_p`, or `top_k`. Current Claude models reject sampling parameters with a 400, so do not use any wrapper that sends them. Judge consistency comes from a fixed rubric, an explicit effort level, structured output, and calibration.
+- Set the effort explicitly from `AI_JUDGE_EFFORT` (default `high`) with `output_config={"effort": ...}`. Do not rely on the model's default effort.
+- Request the verdict as structured JSON (`output_config.format` with a schema, or `client.messages.parse`), never by parsing free text.
+- Check `stop_reason` on every judge response before reading it. A `refusal` (likely on safety and prompt-injection probes), `max_tokens`, or malformed output produces verdict `error`, never a pass.
+- If server-side refusal fallbacks are enabled, record the model that actually served each judgment in the results, and flag any judgment made by a fallback model. A fallback must never be used to turn a failure into a pass.
+- Read the API key from `ANTHROPIC_API_KEY` in the git-ignored `.env` (or an `ant auth login` profile). Never hardcode it, log it, or write it to results or transcripts.
 - Set `DEEPEVAL_TELEMETRY_OPT_OUT=YES` for test and evaluator runs.
-- Use `async_mode=False` on metrics so a local Ollama instance is not overloaded.
-- The judge must be independent of the application under test. If both use the same model, document it as a known limitation.
-- Run the **judge calibration** set (known-good and known-bad answers per metric) before trusting results. If calibration fails, report the judge as unreliable. Do not lower thresholds to compensate.
-- Pin `deepeval` and `ollama` in `ai-eval/requirements.txt`.
-- No cloud LLM or cloud evaluation service unless the user explicitly approves it.
+- Use `async_mode=False` on metrics so judge calls run one at a time and stay within API rate limits.
+- Prompts, responses, and rubrics are sent to Anthropic for judging. Redact secrets and PII before any judge call, and never send real customer data or production secrets.
+- The judge must be independent of the application under test. If the application under test also uses a Claude model, document it as a known limitation.
+- Run the **judge calibration** set (known-good and known-bad answers per metric) before trusting results, and again whenever `AI_JUDGE_MODEL` or `AI_JUDGE_EFFORT` changes. If calibration fails, report the judge as unreliable. Do not lower thresholds to compensate.
+- Every judge call is billed. Record the token usage per run in the results so cost can be reported.
+- Pin `deepeval` and `anthropic` in `ai-eval/requirements.txt`.
+- No other cloud LLM or cloud evaluation service unless the user explicitly approves it.
 
 Environment variables (`ai-eval/.env.example`)
 
 ```
-AI_JUDGE_MODEL=<model shown by `ollama list`>
-OLLAMA_HOST=http://localhost:11434
+ANTHROPIC_API_KEY=
+AI_JUDGE_MODEL=claude-opus-5-5
+AI_JUDGE_EFFORT=high
 DEEPEVAL_TELEMETRY_OPT_OUT=YES
 ```
 
@@ -749,12 +785,12 @@ DEEPEVAL_TELEMETRY_OPT_OUT=YES
 
 - A run passes only if every deterministic check and every metric passes.
 - `pass rate = passed runs / total runs`. The verdict compares it with the approved threshold. Zero-tolerance requires every run to pass.
-- Judge errors, malformed output, Ollama timeouts, and missing artifacts produce verdict `error`. They are reported as Blocked and are never a pass.
+- Judge errors, refusals, malformed output, Anthropic API errors or timeouts, and missing artifacts produce verdict `error`. They are reported as Blocked and are never a pass.
 - Use `metric.is_successful()` for metric verdicts, because for metrics such as toxicity and bias a lower score is better.
 
 ## Retry policy
 
-- Retries (maximum 2, done by the agent during the debug loop) apply to infrastructure failures only (locators, timeouts, session, Ollama availability).
+- Retries (maximum 2, done by the agent during the debug loop) apply to infrastructure failures only (locators, timeouts, session, Anthropic API availability or rate limits).
 - Do not enable blanket rerun plugins (for example `pytest-rerunfailures`) on AI scenarios.
 - Never retry to obtain a passing AI quality, consistency, or safety result.
 - Never increase runs, lower thresholds, loosen rubrics, or use a more lenient judge to turn a failure into a pass.
@@ -947,7 +983,7 @@ One row per AI test case, linked to Sheet 1 by Test Case ID.
 | Dataset Ref | Dataset ID | ai-testdata |
 | Last Pass Rate | passed runs / total runs | ai-eval/results |
 | Threshold Status | Met / Not met / Error / Needs Human Review | ai-eval/results |
-| Judge Model | e.g. the Ollama model name | ai-eval/results |
+| Judge Model | e.g. claude-opus-5-5 (and any fallback model that served) | ai-eval/results |
 | App Model / Prompt / KB Version | Versions tested, if exposed | ai-eval/results |
 | Remarks | Missing thresholds, unobservable behavior, judge limitations | Any |
 
@@ -962,6 +998,7 @@ One row per AI test case, linked to Sheet 1 by Test Case ID.
 - Keep exactly one RTM, `docs/rtm.xlsx`. Never create or keep additional RTM workbooks (per application, domain, feature, or run). `scripts/generate_rtm.py` writes only to this file, and when it refreshes a feature it replaces that feature's rows (matched by Application, Domain, and Test Case ID) and leaves other rows untouched.
 - Report coverage per application and domain by filtering or grouping on the `Application` and `Domain` columns, not by splitting the workbook.
 - Generate the file with the reusable script (`scripts/generate_rtm.py`) rather than editing the workbook by hand, so the result is reproducible.
+- `write-test` creates `scripts/generate_rtm.py` if it is missing. If the generator fails, mark the RTM gate as Blocked. Never create or update the workbook by hand or claim it is current.
 - Keep `docs/traceability.md` and `docs/rtm.xlsx` consistent; the Excel sheet is the detailed version of the markdown mapping.
 - **AI systems:** fill Sheet 4 from `ai-eval/results/` and the AI Evaluation Specification only. Never record thresholds that differ from the approved ones, and never record a pass rate from stale results.
 
@@ -993,7 +1030,7 @@ allure generate allure-results --clean -o allure-report/latest
 **AI systems**
 
 ```
-python ai-eval/preflight.py              # Ollama running, judge model pulled, deepeval imports
+python ai-eval/preflight.py              # API key set, judge model reachable, deepeval imports
 python ai-eval/calibrate.py              # run the judge calibration set
 pytest -m ai                             # run AI scenarios
 python ai-eval/evaluate.py --tc <TC-ID>  # run the evaluator alone for one test case
@@ -1003,7 +1040,7 @@ python ai-eval/evaluate.py --tc <TC-ID>  # run the evaluator alone for one test 
 
 Before running AI tests
 
-- Ollama is running and the judge model from `AI_JUDGE_MODEL` is pulled (`ollama list`)
+- `ANTHROPIC_API_KEY` is set and the judge model from `AI_JUDGE_MODEL` is reachable (`python ai-eval/preflight.py`)
 - DeepEval is installed in the project environment
 - The judge calibration has passed for the current judge model
 
@@ -1051,7 +1088,7 @@ Every pull request should validate
 
 ✓ Thresholds, run counts, and rubrics match the approved AI Evaluation Specification
 
-✓ Every metric uses the explicit local Ollama judge (`model=`)
+✓ Every metric uses the explicit Claude judge (`model=`), with no sampling parameters and an explicit effort
 
 ✓ Judge is calibrated and independent of the application under test
 
@@ -1156,7 +1193,7 @@ Failures must be classified as
 - AI Safety / Security Defect (injection success, leakage, harmful output, cross-role data exposure). These are critical and are never retried into a pass.
 - Judge / Evaluation Defect (judge fails calibration, malformed judge output, rubric not matching the requirement)
 
-An Ollama outage, a missing judge model, or an outdated knowledge base is an Environment Defect. The result is Blocked, not pass or fail.
+An Anthropic API outage, a missing or invalid API key, an exhausted rate limit, or an outdated knowledge base is an Environment Defect. The result is Blocked, not pass or fail.
 
 Never classify every failure as an application defect.
 
@@ -1194,7 +1231,7 @@ Workflow cannot continue unless
 
 ✓ AI datasets available and validated
 
-✓ Ollama judge available and calibrated
+✓ Claude judge reachable and calibrated
 
 ✓ AI safety and security scenarios executed
 
@@ -1212,8 +1249,9 @@ Analyze requirements and generate normalized requirement artifacts.
 
 Outputs
 
-- requirement-summary.md
-- traceability.md
+- docs/<application>/<domain>/requirement-summary.md
+- docs/traceability.md (one shared file; one section per Application/Domain)
+- docs/<application>/<domain>/requirement-gap-analysis.md
 - **AI systems:** AI features, boundaries, and undefined thresholds listed in the gap analysis
 
 ---
@@ -1222,14 +1260,29 @@ Outputs
 
 Purpose
 
-Extract and normalize business rules. For AI systems, also extract AI behavior rules, evaluation criteria, and risks.
+Extract and normalize standard business rules. AI behavior rules, evaluation criteria, and risks belong to `ai-behavior-analyzer`.
 
 Outputs
 
 - business-rule.md
 - business-rule-gap-analysis.md
 - business-rule-matrix.md
-- **AI systems:** ai/ai-behavior-rules.md, ai/ai-evaluation-criteria.md, ai/ai-risk-register.md
+
+---
+
+## ai-behavior-analyzer
+
+Purpose
+
+For AI systems, create testable AI behavior rules, evaluation criteria, and the AI risk register from approved sources. Runs after `business-rule-analyzer`, before Business Approval.
+
+Outputs
+
+- ai/ai-behavior-rules.md
+- ai/ai-evaluation-criteria.md
+- ai/ai-risk-register.md
+- ai/ai-gap-analysis.md
+- AI sections in business-rule-matrix.md and business-rule-gap-analysis.md
 
 ---
 
@@ -1237,12 +1290,25 @@ Outputs
 
 Purpose
 
-Generate functional test scenarios from approved business rules. For AI systems, also generate AI scenarios and the AI Evaluation Specification.
+Generate standard functional test scenarios from approved business rules.
 
 Outputs
 
 - test-scenarios.md
-- **AI systems:** AI Evaluation Specification table
+
+---
+
+## ai-test-design
+
+Purpose
+
+For AI systems, design AI test cases and the AI Evaluation Specification from approved AI behavior rules. Does not write automation.
+
+Outputs
+
+- ai/ai-test-scenarios.md
+- ai/ai-dataset-spec.md
+- AI section (test cases and AI Evaluation Specification) in test-scenarios.md
 
 ---
 
@@ -1250,7 +1316,7 @@ Outputs
 
 Purpose
 
-Generate BDD automation with pytest-playwright and pytest-bdd. For AI systems, also build the transcript capture and the DeepEval evaluation with the local Ollama judge.
+Generate BDD automation with pytest-playwright and pytest-bdd. For AI systems, also build the transcript capture and the DeepEval evaluation with the Claude judge.
 
 Outputs
 
@@ -1335,7 +1401,7 @@ Optional
 - Jira MCP
 - Azure DevOps MCP
 
-Ollama is not an MCP server. It runs locally and is used by the DeepEval evaluator.
+The Claude judge is not an MCP server. The DeepEval evaluator calls it through the Anthropic API.
 
 ---
 
@@ -1363,8 +1429,8 @@ Uploads
 
 **AI systems**
 
-- Run AI evaluation in a separate job from standard tests, because it needs Ollama and the judge model.
-- The runner must have Ollama and the pulled judge model available (for example a self-hosted runner). Do not point CI at a cloud judge.
+- Run AI evaluation in a separate job from standard tests, because it needs the judge API key and incurs API cost.
+- Provide `ANTHROPIC_API_KEY` to that job only, as an encrypted CI secret. Never print it or write it to artifacts.
 - Run `python ai-eval/preflight.py` and `python ai-eval/calibrate.py` before the AI tests, and fail the job if either fails.
 - Upload `ai-eval/results/` and the AI report as artifacts only if they contain no PII or secrets.
 
@@ -1398,7 +1464,7 @@ Never
 - Hardcode thresholds, run counts, prompts, rubrics, or the judge model in feature files or steps
 - Lower thresholds, reduce runs, loosen rubrics, or use retries to hide AI inconsistency
 - Assert exact free-form AI output without a documented requirement
-- Create a DeepEval metric without the explicit local judge
+- Create a DeepEval metric without the explicit Claude judge
 - Treat an evaluation error as a pass
 - Use real customer PII or production secrets in prompts, datasets, transcripts, or logs
 - Run destructive agent actions against production
@@ -1407,4 +1473,4 @@ Never
 
 # Final Objective
 
-Deliver maintainable, reliable, and business-driven BDD automation with complete traceability from requirements to production-ready quality reports, including measurable, locally evaluated quality and safety for AI-powered applications.
+Deliver maintainable, reliable, and business-driven BDD automation with complete traceability from requirements to production-ready quality reports, including measurable, consistently judged quality and safety for AI-powered applications.

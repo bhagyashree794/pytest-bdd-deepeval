@@ -1,0 +1,7 @@
+allure-pytest==2.16.2
+openpyxl==3.1.5
+playwright==1.65.2
+pytest==9.2.0
+pytest-bdd==9.0.1
+pytest-playwright==0.10.0
+python-dotenv==1.2.4

@@ -32,10 +32,16 @@ requirement-analyst
 business-rule-analyzer
       │
       ▼
+ai-behavior-analyzer (AI_SYSTEM = true only)
+      │
+      ▼
 Business Approval
       │
       ▼
 test-case-design
+      │
+      ▼
+ai-test-design (AI_SYSTEM = true only)
       │
       ▼
 Generate Test Data
@@ -55,6 +61,14 @@ test-reporter
       ▼
 qa-automation-architect
 ```
+
+---
+
+# Phase 0 — Application Classification
+
+Read or create `docs/<application>/<domain>/application-classification.md` and set `AI_SYSTEM` (see CLAUDE.md). If it is uncertain, ask. Do not guess.
+
+Phases marked **(AI_SYSTEM = true only)** are skipped for standard applications.
 
 ---
 
@@ -78,8 +92,9 @@ Input
 
 Outputs
 
-- requirement-summary.md
-- traceability.md
+- docs/<application>/<domain>/requirement-summary.md
+- docs/traceability.md (current Application/Domain section)
+- docs/<application>/<domain>/requirement-gap-analysis.md
 
 ---
 
@@ -93,9 +108,26 @@ business-rule-analyzer
 
 Outputs
 
-- business-rule.md
-- business-rule-gap-analysis.md
-- business-rule-matrix.md
+- docs/<application>/<domain>/business-rule.md
+- docs/<application>/<domain>/business-rule-gap-analysis.md
+- docs/<application>/<domain>/business-rule-matrix.md
+
+---
+
+# Phase 2B — AI Behavior Analysis (AI_SYSTEM = true only)
+
+Agent
+
+```
+ai-behavior-analyzer
+```
+
+Outputs
+
+- docs/<application>/<domain>/ai/ai-behavior-rules.md
+- docs/<application>/<domain>/ai/ai-evaluation-criteria.md
+- docs/<application>/<domain>/ai/ai-risk-register.md
+- docs/<application>/<domain>/ai/ai-gap-analysis.md
 
 ---
 
@@ -105,8 +137,9 @@ Validate
 
 - Requirements
 - Business Rules
+- AI Behavior Rules, Acceptance Thresholds, Run Counts, and AI Risk Register (AI_SYSTEM = true only)
 
-Continue only after approval.
+Stop and ask the user for approval. Continue only after explicit approval. Never assume approval, and never fill in a missing threshold.
 
 ---
 
@@ -137,6 +170,22 @@ docs/test-scenarios.md
 
 ---
 
+# Phase 4B — AI Test Design (AI_SYSTEM = true only)
+
+Agent
+
+```
+ai-test-design
+```
+
+Output
+
+- docs/<application>/<domain>/ai/ai-test-scenarios.md
+- docs/<application>/<domain>/ai/ai-dataset-spec.md
+- AI section with the AI Evaluation Specification in docs/test-scenarios.md
+
+---
+
 # Phase 5 — Test Data
 
 Generate
@@ -153,6 +202,8 @@ Include
 - Role-based
 - API Data
 
+AI systems: create the AI dataset from `ai-dataset-spec.md` (synthetic data only).
+
 ---
 
 # Phase 6 — Automation
@@ -165,10 +216,12 @@ write-test
 
 Generate
 
-- Playwright Specs
+- Feature files, binding modules, and step definitions
 - Page Objects
 - Fixtures
 - automation-flow.md
+- AI systems: `ai-eval/` project, spec JSON files, transcript capture
+- docs/rtm.xlsx (refreshed with `python scripts/generate_rtm.py` after `pytest --collect-only -q` succeeds; if the generator is missing or fails, the RTM gate is blocked)
 
 ---
 
@@ -177,8 +230,11 @@ Generate
 Execute
 
 ```
-npm test
+pytest --collect-only -q
+pytest --alluredir=allure-results --tracing retain-on-failure --screenshot only-on-failure --video retain-on-failure
 ```
+
+AI systems: run `python ai-eval/preflight.py` and `python ai-eval/calibrate.py` before the AI scenarios. If either fails, report the AI run as Blocked.
 
 Collect
 
@@ -259,4 +315,6 @@ Generate
 
 ✓ Reports Generated
 
-✓ Traceability Maintained
+✓ Traceability Maintained (docs/rtm.xlsx current)
+
+✓ AI systems: AI thresholds approved, judge calibrated, AI threshold compliance reported

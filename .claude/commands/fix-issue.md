@@ -21,7 +21,7 @@ Never mask failures with `pytest-rerunfailures` or similar retry plugins.
 or
 
 ```
-/fix-issue tests/step_defs/test_login.py
+/fix-issue tests/test_login.py
 ```
 
 or
@@ -42,9 +42,9 @@ or by tag
 
 Collect
 
-- Failing run output: `uv run pytest <target> --alluredir=allure-results --tracing retain-on-failure --screenshot only-on-failure --video retain-on-failure`
+- Failing run output: `pytest <target> --alluredir=allure-results --tracing retain-on-failure --screenshot only-on-failure --video retain-on-failure`
 - Playwright traces: `test-results/**/trace.zip`
-  (inspect with `uv run playwright show-trace <trace.zip>`)
+  (inspect with `playwright show-trace <trace.zip>`)
 - Allure Results (`allure-results/`)
 - Console Logs
 - Network Logs
@@ -88,8 +88,8 @@ write-test
 Repair
 
 - Locator
-- Page Object (`pages/`)
-- Step definition (`tests/step_defs/`)
+- Page Object (`tests/pages/`)
+- Step definition (`tests/steps/`)
 - Fixture / `conftest.py` (scope, setup, teardown)
 - Gherkin wording (only if the step text is ambiguous or duplicated)
 - Synchronization (use `expect(...)` auto-waiting, `page.wait_for_url`, `locator.wait_for`)
@@ -103,7 +103,7 @@ or Configuration issue, do NOT change the tests. Report it and recommend
 Run
 
 ```
-uv run pytest <target> --alluredir=allure-results
+pytest <target> --alluredir=allure-results
 ```
 
 again.

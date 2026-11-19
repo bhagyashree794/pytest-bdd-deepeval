@@ -221,6 +221,9 @@ playwright-cli open --browser=msedge
 playwright-cli open --mobile
 playwright-cli open --device="iPhone 15"
 
+# PROJECT RULE (CLAUDE.md "Browser Privacy"): always use the default in-memory
+# (private/incognito) profile. Do NOT use --persistent, --profile, attach to the
+# user's browser, or state-save to disk in this project.
 # Use persistent profile (by default profile is in-memory)
 playwright-cli open --persistent
 # Use persistent profile with custom directory

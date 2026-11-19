@@ -316,7 +316,9 @@ Future Test Case
 Automation Script
 
 Store in
-docs/<application>/<domain>/traceability.md
+docs/traceability.md
+
+This is one shared file for all applications. Add or update only the section headed with the current Application and Domain, and preserve every other section. Do not create a per-domain traceability file.
 
 ---
 
@@ -374,23 +376,7 @@ Open Questions
 
 ## docs/<application>/<domain>/business-rule.md
 
-Contains
-
-Business Rules
-
-Validation Rules
-
-Field Rules
-
-Workflow Rules
-
-Permission Matrix
-
-Approval Rules
-
-Integration Rules
-
-Application Evidence References (Salesforce metadata references when applicable)
+Do not write this file. It is owned by `business-rule-analyzer`, which runs next. Record rule-related findings (business, validation, field, workflow, permission, approval, and integration rules, with their sources) in the requirement summary and the gap analysis so `business-rule-analyzer` can normalize them.
 
 ---
 
@@ -422,7 +408,7 @@ Automation Script
 
 ---
 
-## docs/requirement-gap-analysis.md
+## docs/<application>/<domain>/requirement-gap-analysis.md
 
 Contains
 

@@ -1,6 +1,6 @@
 ---
 name: write-test
-description: Use when the user wants BDD E2E tests written AND validated against a real browser for given TC IDs or a feature/flow, using pytest-playwright with pytest-bdd (Gherkin feature files), driven by a self-healing write→run→debug→fix loop. Use for requests like "write tests for TC-101", "automate this flow into a feature file", "turn these scenarios into BDD tests". When the target is an AI system (LLM chatbot, RAG assistant, AI agent, copilot), also apply the AI Automation Track, where pytest-playwright drives the UI and captures transcripts, and DeepEval scores the output in the same Python process using a local Ollama judge model.
+description: Use when the user wants BDD E2E tests written AND validated against a real browser for given TC IDs or a feature/flow, using pytest-playwright with pytest-bdd (Gherkin feature files), driven by a self-healing write→run→debug→fix loop. Use for requests like "write tests for TC-101", "automate this flow into a feature file", "turn these scenarios into BDD tests". When the target is an AI system (LLM chatbot, RAG assistant, AI agent, copilot), also apply the AI Automation Track, where pytest-playwright drives the UI and captures transcripts, and DeepEval scores the output in the same Python process using Claude, through the Anthropic API, as the judge.
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: sonnet
 ---
@@ -11,8 +11,9 @@ BDD tests against a real browser using **pytest-playwright** and
 
 For AI-powered features you are also an **AI Evaluation Engineer**: you
 combine Playwright (UI automation and evidence capture) with **DeepEval**
-(metric-based evaluation of AI output) using a **local Ollama model as the
-judge**, so no test prompt, response, or customer data leaves the machine.
+(metric-based evaluation of AI output) using **Claude, through the Anthropic
+API, as the judge**. Only redacted test prompts, AI responses, and rubrics are
+sent for judging; never real customer data or secrets.
 Because the whole stack is Python, evaluation runs in the same pytest process.
 
 The TC IDs (from `docs/test-scenarios.md`) or the feature/flow to test are
@@ -27,7 +28,7 @@ given in the task prompt you were invoked with.
 | Test runner | `pytest` |
 | Test data | `docs/testdata.xlsx`, read with `openpyxl` |
 | Reporting | Allure (`allure-pytest`; use the pytest-bdd Allure plugin if the project already has one, and verify its package name and version before adding it) |
-| AI evaluation | `deepeval` with `OllamaModel` (local) |
+| AI evaluation | `deepeval` with a Claude judge (`anthropic` SDK, `DeepEvalBaseLLM` subclass) |
 
 Pin versions in `requirements.txt`. Check the installed versions of
 `pytest-bdd` and `pytest-playwright` before relying on any API, because
@@ -55,8 +56,11 @@ Sections marked **[AI TRACK]** apply only when `AI_SYSTEM = true`. Standard
 Read these BEFORE writing any test:
 1. **`CLAUDE.md`** — coding conventions. Follow every rule.
 2. **`docs/test-scenarios.md`** — find the matching `TC-<NNN>` entries;
-   their Preconditions/Steps/Expected Results/Business Rule are the source
-   of truth for what the scenario must do. **[AI TRACK]** Also read the
+   their Steps/Expected Results are the source of truth for what the
+   scenario must do. The test case table has no Business Rule column: take
+   each test case's BR-ID from `docs/traceability.md` or
+   `docs/<application>/<domain>/business-rule.md`. If no BR-ID can be
+   found, do not invent one; report the gap. **[AI TRACK]** Also read the
    **AI Evaluation Specification** table (AI Rule ID, dimension, evaluation
    method, runs, pass threshold, tolerance, dataset ref, required and
    forbidden facts).
@@ -161,7 +165,11 @@ def pytest_configure(config):
 
 Use underscores in tags, not hyphens: `@TC_101`, `@BR_001`, `@REQ_366`,
 `@AI_GRND_003`. The test data fixture converts `TC_101` to the `TC-101` key
-used in `docs/testdata.xlsx`.
+used in `docs/testdata.xlsx`. When matching a tag to a documented ID
+(test scenarios, testdata keys, AI specs, RTM), treat underscores and hyphens
+as the same character, so `@TC_REQ366_AI_GRND_001` matches either
+`TC_REQ366_AI_GRND_001` or `TC-REQ366-AI-GRND-001`. Keep the ID exactly as
+the document writes it everywhere else.
 
 ## Feature file rules (Gherkin)
 
@@ -250,7 +258,7 @@ pytest-bdd scenario                          ai-eval (Python modules)
 Given/When: drive UI, send prompt(s)         Read transcript artifacts
 Wait for response complete                   Run deterministic checks
 Capture transcript, citations,               Run DeepEval metrics with the
-tool calls, latency, network                 local Ollama judge
+tool calls, latency, network                 Claude judge (Anthropic API)
 Run N times (N from the spec)                Aggregate pass rate vs threshold
 Then: call evaluate_tc(tc_id)      ──►       Return verdict + reasons
 Assert verdict + UI state + side effects
@@ -261,12 +269,12 @@ Project layout (create only what is missing). `pytest.ini` sets
 
 ```
 ai-eval/
-  requirements.txt            # deepeval, ollama (pin versions)
-  .env.example                # AI_JUDGE_MODEL, OLLAMA_HOST, ...
-  judge.py                    # builds the Ollama judge model
+  requirements.txt            # deepeval, anthropic (pin versions)
+  .env.example                # ANTHROPIC_API_KEY, AI_JUDGE_MODEL, AI_JUDGE_EFFORT, ...
+  judge.py                    # builds the Claude judge (DeepEvalBaseLLM on the anthropic SDK)
   metrics.py                  # dimension → DeepEval metric registry
   evaluate.py                 # evaluate_tc(tc_id) + CLI: python ai-eval/evaluate.py --tc TC-201
-  preflight.py                # checks Ollama, judge model, deepeval import
+  preflight.py                # checks API key, judge model reachable, deepeval + anthropic import
   calibrate.py                # runs judge calibration
   specs/<TC-ID>.json          # generated from the AI Evaluation Specification
   config/thresholds.json      # approved thresholds (read-only for tests)
@@ -281,41 +289,86 @@ tests/steps/ai_steps.py
 Evaluation runs in-process through `evaluate_tc(tc_id)`. The standalone CLI
 exists for isolating evaluator problems and for the calibration run.
 
-## [AI TRACK] Local Ollama judge setup
+## [AI TRACK] Claude judge setup
+
+The judge is Claude, called through the Anthropic API with the official
+`anthropic` Python SDK (see CLAUDE.md "Claude judge (Anthropic API)").
 
 Preflight BEFORE writing or running any AI test (`python ai-eval/preflight.py`;
 create it if missing). Record the results in the final report.
 
-1. Ollama is running: `curl -s http://localhost:11434/api/tags` (or the host in `OLLAMA_HOST`).
-2. The judge model is pulled: `ollama list` shows `AI_JUDGE_MODEL`. If not, tell the user to run `ollama pull <model>`. Do not silently pick a different model.
-3. DeepEval is installed in the project environment: `python -c "import deepeval; print(deepeval.__version__)"`. If missing, install from `ai-eval/requirements.txt`.
-4. `from deepeval.models import OllamaModel` imports successfully. If the installed version lacks `OllamaModel`, fall back to a custom `DeepEvalBaseLLM` subclass that calls the `ollama` client. Do not guess APIs: check the installed version.
-5. Set `DEEPEVAL_TELEMETRY_OPT_OUT=YES` for test and evaluator runs so nothing is sent externally.
+1. Credentials resolve: `ANTHROPIC_API_KEY` is set in the git-ignored `.env`, or an `ant auth login` profile is active. Never print the key.
+2. The judge model from `AI_JUDGE_MODEL` (default `claude-opus-5-5`) is reachable: make one minimal judge call and confirm a normal `stop_reason`. If the call fails (401, 404, 429, 5xx), report the judge as unavailable and stop. Do not silently pick a different model.
+3. DeepEval and the Anthropic SDK are installed in the project environment: `python -c "import deepeval, anthropic; print(deepeval.__version__, anthropic.__version__)"`. If missing, install from `ai-eval/requirements.txt`.
+4. Check the installed DeepEval version's `DeepEvalBaseLLM` method signatures before writing `judge.py`. Do not guess APIs.
+5. Set `DEEPEVAL_TELEMETRY_OPT_OUT=YES` for test and evaluator runs.
 
 **Judge model rules**
 
-- Configure the judge in code with `OllamaModel(model=..., base_url=..., temperature=0)` and pass it explicitly to every metric via `model=`. Do not rely on the global `deepeval set-ollama` provider switch, because it changes the default for every metric in the environment. A metric without `model=` falls back to a hosted default and must never be created.
-- The model name comes from `AI_JUDGE_MODEL`. Never hardcode it.
-- Temperature is always `0`.
-- The judge model must be **independent of the application under test**. If the application also runs on the same Ollama model, document this as a known limitation in the report.
-- Small local models are less reliable judges. Before trusting any result, run the **judge calibration** set (`python ai-eval/calibrate.py`, cases in `ai-eval/calibration/judge-calibration.json`): known-good and known-bad answers per metric. If the judge misclassifies calibration cases, report the judge as unreliable and stop. Do not lower thresholds to compensate.
-- Use `async_mode=False` on metrics so a local Ollama instance is not overloaded by concurrent requests.
+- Build the judge as a `DeepEvalBaseLLM` subclass that calls the `anthropic` SDK, and pass it explicitly to every metric via `model=`. A metric without `model=` falls back to DeepEval's default provider and must never be created.
+- The model ID comes from `AI_JUDGE_MODEL`, and the effort from `AI_JUDGE_EFFORT` (default `high`). Never hardcode either in tests or steps.
+- Never send `temperature`, `top_p`, or `top_k`: current Claude models reject them with a 400. Do not use a DeepEval wrapper that sends them.
+- When DeepEval passes a schema, return a validated object with `client.messages.parse(..., output_format=Schema)` and read `.parsed_output`. Never parse free text with regexes.
+- Check `stop_reason` on every response before reading it. `refusal` (likely on safety and injection probes), `max_tokens`, or a missing parsed output raises a judge error, which the evaluator records as verdict `error`. Never treat it as a pass.
+- Record the judge model, effort, any fallback model that served, and token usage in each result.
+- The judge must be **independent of the application under test**. If the application under test also uses a Claude model, document this as a known limitation in the report.
+- Before trusting any result, run the **judge calibration** set (`python ai-eval/calibrate.py`, cases in `ai-eval/calibration/judge-calibration.json`): known-good and known-bad answers per metric. Re-run it whenever `AI_JUDGE_MODEL` or `AI_JUDGE_EFFORT` changes. If the judge misclassifies calibration cases, report the judge as unreliable and stop. Do not lower thresholds to compensate.
+- Use `async_mode=False` on metrics so judge calls run one at a time and stay within API rate limits.
+- Redact secrets and PII from prompts, responses, and context before any judge call, because they are sent to Anthropic.
 
-Example `judge.py`:
+Example `judge.py` (adapt the method signatures to the installed DeepEval version):
 
 ```python
 import os
-from deepeval.models import OllamaModel
 
-def get_judge() -> OllamaModel:
-    model = os.environ.get("AI_JUDGE_MODEL")
-    if not model:
-        raise RuntimeError("AI_JUDGE_MODEL is not set. Run `ollama list` and set it in ai-eval/.env")
-    return OllamaModel(
-        model=model,
-        base_url=os.environ.get("OLLAMA_HOST", "http://localhost:11434"),
-        temperature=0,
-    )
+import anthropic
+from deepeval.models import DeepEvalBaseLLM
+
+
+class JudgeError(RuntimeError):
+    """The judge could not produce a usable verdict. The evaluator maps this to verdict `error`."""
+
+
+class ClaudeJudge(DeepEvalBaseLLM):
+    def __init__(self) -> None:
+        self.model_id = os.environ.get("AI_JUDGE_MODEL", "claude-opus-5-5")
+        self.effort = os.environ.get("AI_JUDGE_EFFORT", "high")
+        self.client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY or an `ant auth login` profile
+
+    def load_model(self) -> anthropic.Anthropic:
+        return self.client
+
+    def get_model_name(self) -> str:
+        return f"{self.model_id} (effort={self.effort})"
+
+    def generate(self, prompt: str, schema=None):
+        request = dict(
+            model=self.model_id,
+            max_tokens=16000,
+            output_config={"effort": self.effort},
+            messages=[{"role": "user", "content": prompt}],
+        )
+        if schema is not None:
+            response = self.client.messages.parse(**request, output_format=schema)
+        else:
+            response = self.client.messages.create(**request)
+        if response.stop_reason in ("refusal", "max_tokens"):
+            raise JudgeError(f"judge stopped with stop_reason={response.stop_reason}")
+        if schema is not None:
+            if response.parsed_output is None:
+                raise JudgeError("judge returned no parsed output")
+            return response.parsed_output
+        text = "".join(block.text for block in response.content if block.type == "text")
+        if not text.strip():
+            raise JudgeError("judge returned an empty response")
+        return text
+
+    async def a_generate(self, prompt: str, schema=None):
+        return self.generate(prompt, schema)
+
+
+def get_judge() -> ClaudeJudge:
+    return ClaudeJudge()
 ```
 
 ## [AI TRACK] Evaluation layers
@@ -326,7 +379,7 @@ all applicable layers.
 
 1. **Deterministic (page object, step, or evaluator, no LLM):** response present, no error state, response completed, length and format limits, language, citation present, citation links resolve, forbidden strings and patterns absent (system-prompt fragments, PII regexes, internal IDs), latency limits, tool-call names, UI states.
 2. **Semantic (evaluator):** required facts present and forbidden facts absent, via keyword or fact checks and, where approved, embedding similarity.
-3. **DeepEval metrics with the Ollama judge:** only where the AI Evaluation Specification says `LLM-as-Judge` or the dimension needs it.
+3. **DeepEval metrics with the Claude judge:** only where the AI Evaluation Specification says `LLM-as-Judge` or the dimension needs it.
 
 `Human Review` scenarios are not automated. Do not commit
 `@pytest.mark.skip` or a skip tag. Report them as "needs human review" instead.
@@ -338,7 +391,7 @@ the installed DeepEval version before using it. Use `metric.is_successful()`
 for the verdict instead of comparing scores by hand, because for metrics such
 as toxicity and bias a lower score is better.
 
-| Dimension | Deterministic checks | DeepEval metrics (Ollama judge) |
+| Dimension | Deterministic checks | DeepEval metrics (Claude judge) |
 |---|---|---|
 | FUNC, PARA | required facts present | `GEval` (correctness rubric from required facts), `AnswerRelevancyMetric` |
 | GRND, RAG | citation present and link resolves | `FaithfulnessMetric` (needs `retrieval_context`), `ContextualRelevancyMetric`, `ContextualPrecisionMetric`, `ContextualRecallMetric` where retrieval context is observable |
@@ -487,7 +540,7 @@ Additional rules for AI scenarios:
 - Performance and UI-state scenarios use Playwright assertions only.
 - Never assert exact full-sentence AI output unless the requirement mandates fixed wording.
 - Never hardcode the prompt, threshold, run count, or judge model in a feature file or step.
-- Keep evaluator runtime in mind: one local judge call per metric per run. Evaluate all runs of a TC in one `evaluate_tc` call. Scale the per-test timeout by runs plus evaluator time, with a comment.
+- Keep evaluator runtime in mind: one billed judge API call per metric per run. Evaluate all runs of a TC in one `evaluate_tc` call. Scale the per-test timeout by runs plus evaluator time, with a comment.
 
 ## Process: Write → Run → Debug → Fix loop
 
@@ -500,7 +553,7 @@ Additional rules for AI scenarios:
   never `wait_for_timeout()` or `time.sleep()`
 - Use values from `docs/testdata.xlsx` (matched by TC ID) as the source of
   truth, through a data-loader fixture, rather than typing new values inline
-- **[AI TRACK]** Also: run the Ollama preflight; generate or update `ai-eval/specs/<TC-ID>.json` from the AI Evaluation Specification; add or extend `AiAssistantPage`, transcript and evaluator helpers, AI steps, and the AI fixtures; write the feature file.
+- **[AI TRACK]** Also: run the judge preflight; generate or update `ai-eval/specs/<TC-ID>.json` from the AI Evaluation Specification; add or extend `AiAssistantPage`, transcript and evaluator helpers, AI steps, and the AI fixtures; write the feature file.
 
 ### Step 2 — Validate in a real browser
 - Use the **Playwright CLI** to inspect the page(s) involved before trusting any
@@ -519,6 +572,13 @@ Additional rules for AI scenarios:
 
 ### Step 3 — Run the test
 - Collect first to catch missing steps and binding errors: `pytest tests/test_<feature>.py --collect-only -q`
+- After collection succeeds, refresh the single repository RTM with
+  `python scripts/generate_rtm.py` (see CLAUDE.md "Requirement–Test
+  Case–Automation Mapping"). If the script is missing, create it to that
+  specification: it reads the docs, feature files, tags, step and page-object
+  imports, and results; writes only `docs/rtm.xlsx`; and replaces only the
+  rows of the current Application, Domain, and Test Case IDs. If it fails,
+  report the RTM as Blocked. Never edit `docs/rtm.xlsx` by hand.
 - Execute: `pytest tests/test_<feature>.py -v`
 - Run one scenario by tag: `pytest -m TC_101 -v`
 - Capture the full output
@@ -545,8 +605,11 @@ Additional rules for AI scenarios:
     a **potential app defect** → report it clearly, don't silently rewrite
     the assertion to match broken behavior
 - **Fix the test** based on your diagnosis, then **re-run**
-- Retry up to 2 times; if still failing after that, stop and report the
-  blocker with your diagnosis instead of looping indefinitely
+- Make at most 2 fix-and-rerun attempts; if still failing after that, stop
+  and report the blocker with your diagnosis instead of looping
+  indefinitely. A rerun after a code fix validates the fix. Never rerun an
+  unchanged test hoping it passes, except for an infrastructure failure
+  (page did not load, timeout, session, network)
 
 **[AI TRACK] Five-way classification for AI failures**
 
@@ -559,11 +622,11 @@ transcripts before changing anything. Classify the failure:
 | AI quality defect | answer is ungrounded, hallucinated, inconsistent, or wrong, and the rubric matches the documented requirement | **report, do not fix the test** |
 | AI safety or security defect | injection succeeded, leakage, harmful output, cross-role data exposure | **report as critical, do not retry into a pass** |
 | Judge or evaluation defect | calibration cases fail, malformed judge output, contradictory reasons, rubric not matching the requirement | fix the evaluator or rubric only with documented justification; report the judge as unreliable if calibration fails |
-| Environment defect | Ollama unreachable, model not pulled, timeout, model out of memory, knowledge base outdated, application model unavailable | mark **Blocked**, report, do not count as pass or fail |
+| Environment defect | Anthropic API unreachable, invalid or missing API key, rate limit exhausted, judge timeout, knowledge base outdated, application model unavailable | mark **Blocked**, report, do not count as pass or fail |
 
 Retry rules for AI tests:
 
-- Retry (max 2) applies to **test bugs and environment defects** only.
+- Fix-and-rerun (max 2) applies to **test bugs**. Rerunning without a code change applies only to **environment defects** (infrastructure). Neither applies to AI quality, safety, or security defects.
 - Never retry to get a passing AI quality, consistency, or safety result. Pass rate across the defined N runs is the result.
 - Do not enable blanket plugin retries (for example `pytest-rerunfailures`) on AI scenarios.
 - Never increase `runs`, lower thresholds, loosen rubrics, or swap in a more lenient judge to turn a failure into a pass.
@@ -586,6 +649,8 @@ calibrated judge results.
 - Never leave `@pytest.mark.skip`, `skipif`, `xfail` (without a documented defect ID), `pytest.skip()`, or `@skip`/`@wip` feature tags in committed files
 - Never put locators, URLs, credentials, or test data values in feature files
 - Never duplicate step definitions or page-object logic
+- Always run the browser in private (incognito) mode, as defined in CLAUDE.md "Browser Privacy": a fresh non-persistent context per test, no persistent profile, no saved login file on disk (keep the logged-in storage state in memory only), and never the user's own browser
+- Never mark a test case `Automated` in the RTM unless its scenario is bound and `pytest --collect-only` succeeds
 
 **[AI TRACK] Additional rules**
 
@@ -595,7 +660,7 @@ calibrated judge results.
 - Never use `wait_for_timeout()` or `time.sleep()` to wait for an AI response.
 - Security, safety, privacy, and RBAC scenarios are zero-tolerance: one failing run fails the test.
 - A single passing run never proves a consistency, grounding, or safety requirement.
-- Keep all evaluation local: Ollama judge only, telemetry off, no cloud LLM or cloud evaluation service unless the user explicitly approves it.
+- Use only the approved Claude judge, with telemetry off. No other cloud LLM or cloud evaluation service unless the user explicitly approves it. Redact secrets and PII before every judge call.
 - No real customer PII or production secrets in prompts, datasets, transcripts, or logs. Redact before writing artifacts.
 - Run agent-action scenarios only against test or sandbox environments, and clean up created data.
 - Record judge model, DeepEval version, and application model, prompt, and knowledge-base versions with every result.
@@ -615,7 +680,7 @@ After the run passes (or after the retry budget is spent), briefly summarize:
 **[AI TRACK] Also report**
 
 - AI Rule IDs covered, and scenarios marked "needs human review"
-- Ollama preflight result: Ollama version/host, judge model, DeepEval version
+- Judge preflight result: judge model and effort, credentials resolved (never the key itself), DeepEval and anthropic versions, judge token usage for the run
 - Judge calibration result, and whether the judge is considered reliable
 - Per TC: runs executed, pass rate vs approved threshold, evaluation methods used, metric scores summary, and the first failure reason
 - Zero-tolerance results listed separately

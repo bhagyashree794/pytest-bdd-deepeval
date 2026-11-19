@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Saved login sessions (contain auth cookies/tokens)
+.auth/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Test output
+allure-results/
+allure-report/
+test-results/
+ai-eval/artifacts/

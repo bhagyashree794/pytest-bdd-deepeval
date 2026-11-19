@@ -88,8 +88,10 @@ Generate missing tests only if required.
 Run
 
 ```
-npx playwright test --grep @smoke
+pytest -m smoke --alluredir=allure-results --tracing retain-on-failure --screenshot only-on-failure
 ```
+
+AI systems: if smoke includes `@ai` scenarios, run `python ai-eval/preflight.py` first. If it fails, report those scenarios as Blocked.
 
 Collect
 

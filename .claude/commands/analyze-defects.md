@@ -28,22 +28,22 @@ Analyze
 
 - Allure Results (`allure-results/`)
 - pytest output / JUnit XML (`--junitxml=reports/junit.xml`) or HTML report (`--html=reports/report.html`, if `pytest-html` is installed)
-- Playwright Traces (`test-results/**/trace.zip`, open with `uv run playwright show-trace`)
+- Playwright Traces (`test-results/**/trace.zip`, open with `playwright show-trace`)
 - Videos
 - Screenshots
 - Console Logs
 - Network Logs
-- Feature files (`features/`) and the failing scenario's tags
-- Business Rules (`docs/business-rule.md`, `docs/business-rule-matrix.md`)
-- Requirement Summary (`docs/requirement-summary.md`)
+- Feature files (`tests/features/`) and the failing scenario's tags
+- Business Rules (`docs/<application>/<domain>/business-rule.md`, `docs/<application>/<domain>/business-rule-matrix.md`)
+- Requirement Summary (`docs/<application>/<domain>/requirement-summary.md`)
 
 If no recent results exist, run:
 
 ```
-uv run pytest --alluredir=allure-results --tracing retain-on-failure --screenshot only-on-failure --video retain-on-failure
+pytest --alluredir=allure-results --tracing retain-on-failure --screenshot only-on-failure --video retain-on-failure
 ```
 
-Map each failure back to its Gherkin scenario and `@BR-<id>` tag to find the business rule it validates.
+Map each failure back to its Gherkin scenario and `@BR_<ID>` and `@TC_<ID>` tags (normalize underscores to hyphens to match the documented IDs) to find the business rule it validates.
 
 ---
 
@@ -72,7 +72,7 @@ Determine
 - Affected Feature
 - Severity
 - Priority
-- Reproducibility (re-run the single scenario to confirm: `uv run pytest <file> -k "<scenario name>"`)
+- Reproducibility (re-run the single scenario to confirm: `pytest <file> -k "<scenario name>"`)
 - Suggested Owner
 
 ---

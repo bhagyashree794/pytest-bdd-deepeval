@@ -22,7 +22,13 @@ Requirement Change Detection
 business-rule-analyzer
         │
         ▼
+ai-behavior-analyzer (AI features changed only)
+        │
+        ▼
 test-case-design
+        │
+        ▼
+ai-test-design (AI features changed only)
         │
         ▼
 write-test (Changed Tests Only)
@@ -70,6 +76,8 @@ Identify
 - Modified Rules
 - Deprecated Rules
 
+If an AI feature changed, also run `ai-behavior-analyzer`. Preserve approved thresholds and run counts; any change to them needs new business approval.
+
 ---
 
 # Phase 3 — Test Case Update
@@ -81,6 +89,8 @@ test-case-design
 ```
 
 Update only impacted scenarios.
+
+If AI rules changed, also run `ai-test-design` for the impacted AI scenarios.
 
 ---
 
@@ -96,6 +106,8 @@ Modify only affected Playwright tests.
 
 Do not regenerate unrelated modules.
 
+Refresh docs/rtm.xlsx with `python scripts/generate_rtm.py` after `pytest --collect-only -q` succeeds.
+
 ---
 
 # Phase 5 — Execute Regression
@@ -103,8 +115,10 @@ Do not regenerate unrelated modules.
 Run
 
 ```
-npm test
+pytest -m regression --alluredir=allure-results --tracing retain-on-failure --screenshot only-on-failure --video retain-on-failure
 ```
+
+AI systems: run `python ai-eval/preflight.py` and `python ai-eval/calibrate.py` before the AI scenarios. Do not rerun application or AI quality failures to obtain a pass.
 
 Collect
 
