@@ -440,6 +440,7 @@ Every scenario carries
 | `@REQ_<NNN>` | Requirement ID, when known |
 | `@smoke` / `@regression` | Suite |
 | `@AI_<DIM>_<NNN>` | AI Rule ID (AI scenarios), for example `@AI_GRND_003` |
+| `@app_<name>` | Application, set once at Feature level (for example `@app_financial_demo`). Selects the browser context through the `app_<name>_context_args` fixture in `tests/fixtures/` (login state, base URL, health check). Applications without login return no extra arguments. |
 
 Use **underscores**, not hyphens, because tags become pytest markers. The test data fixture converts `TC_101` to the `TC-101` key used in `docs/testdata.xlsx`.
 

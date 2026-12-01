@@ -7,12 +7,16 @@ import pytest
 from pytest_bdd.parser import Feature, Scenario, Step
 
 pytest_plugins = [
-    "tests.fixtures.auth",
-    "tests.fixtures.pages",
-    "tests.fixtures.testdata",
-    "tests.fixtures.archive",
-    "tests.steps.common_steps",
-    "tests.steps.development_sessions_steps",
+    "tests.fixtures.context",
+    "tests.fixtures.financial_demo",
+    "tests.steps.financial_demo_common_steps",
+    "tests.steps.financial_demo_chat_ui_steps",
+    "tests.steps.financial_demo_account_steps",
+    "tests.steps.financial_demo_transfer_steps",
+    "tests.steps.financial_demo_payment_steps",
+    "tests.steps.financial_demo_search_steps",
+    "tests.steps.financial_demo_interruption_steps",
+    "tests.steps.financial_demo_api_steps",
 ]
 
 

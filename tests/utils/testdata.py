@@ -1,47 +1,37 @@
-"""Reads docs/testdata.xlsx, one sheet per feature, rows keyed by Test Case ID."""
-from dataclasses import dataclass
+"""Reads docs/testdata.xlsx, one sheet per feature/domain, rows keyed by Test Case ID in a 'TC ID' column."""
 from pathlib import Path
 
 from openpyxl import load_workbook
 
 WORKBOOK = Path(__file__).resolve().parents[2] / "docs" / "testdata.xlsx"
+KEY_COLUMN = "TC ID"
 
 
-def _split(value: object) -> tuple[str, ...]:
-    return tuple(part.strip() for part in str(value or "").split(";") if part.strip())
-
-
-@dataclass(frozen=True)
-class SessionsData:
-    tc_id: str
-    session_title: str = ""
-    search_text: str = ""
-    expected_titles: tuple[str, ...] = ()
-    absent_titles: tuple[str, ...] = ()
-    expected_state: str = ""
-    group_heading: str = ""
-    sharing_state: str = ""
-
-
-def load_sessions_data(tc_id: str) -> SessionsData:
-    """Return the 'Sessions' sheet row for the TC ID; raise when the sheet has no row for it."""
+def _read_sheet(sheet: str) -> list[dict[str, str]]:
     workbook = load_workbook(WORKBOOK, read_only=True, data_only=True)
     try:
-        rows = workbook["Sessions"].iter_rows(values_only=True)
+        rows = workbook[sheet].iter_rows(values_only=True)
         headers = [str(h) for h in next(rows)]
         records = [dict(zip(headers, values)) for values in rows]
     finally:
         workbook.close()
-    for record in records:
-        if record["TC ID"] == tc_id:
-            return SessionsData(
-                tc_id=tc_id,
-                session_title=str(record["Session Title"] or ""),
-                search_text=str(record["Search Text"] or ""),
-                expected_titles=_split(record["Expected Titles"]),
-                absent_titles=_split(record["Absent Titles"]),
-                expected_state=str(record["Expected State"] or ""),
-                group_heading=str(record["Group Heading"] or ""),
-                sharing_state=str(record["Sharing State"] or ""),
-            )
-    raise LookupError(f"No row for {tc_id} in docs/testdata.xlsx sheet Sessions")
+    return [{key: "" if value is None else str(value) for key, value in record.items()} for record in records]
+
+
+def load_testdata(sheet: str, tc_id: str) -> dict[str, str]:
+    """Return the row of the sheet for the TC ID (hyphen form, e.g. TC-101) as {header: value}.
+
+    Raises when the workbook, the sheet or the row is missing, so a test never runs with absent data.
+    """
+    for record in _read_sheet(sheet):
+        if record.get(KEY_COLUMN) == tc_id:
+            return record
+    raise LookupError(f"No row for {tc_id} in sheet '{sheet}' of {WORKBOOK.name}")
+
+
+def load_table(sheet: str, key_column: str) -> dict[str, dict[str, str]]:
+    """Return every row of a lookup sheet as {key: {header: value}}, keyed by the given column."""
+    table = {record[key_column]: record for record in _read_sheet(sheet) if record.get(key_column)}
+    if not table:
+        raise LookupError(f"Sheet '{sheet}' of {WORKBOOK.name} has no rows keyed by '{key_column}'")
+    return table

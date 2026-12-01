@@ -2,51 +2,104 @@
 
 Shared file for all applications. Each section is headed with Application / Domain. Update only your own section.
 
-## Kyxo / development-sessions
+## Financial Demo / chat-assistant
 
-Requirement IDs are assigned by the analyst (not from the source). Source: SRC-1 = onboarding document (paras = extract paragraph index); SRC-2 = observed structure 2026-11-18 (evidence only). Business Rule IDs use the local scheme BR-KYXO-SESS-nnn (approved 2026-11-19). Test Case IDs (TC-KYXO-SESS-nnn, designed 2026-11-19, in docs/test-scenarios.md) are mapped to REQ and BR IDs in the Future Test Case column; Automation Script is filled by write-test (updated 2026-11-19; execution results are in docs/rtm.xlsx). BR IDs are written as the number of BR-KYXO-SESS-nnn.
+Source status: no business-approved requirement document exists (G-001). All requirements are `Draft (derived)` from vendor and implementation files. Business Rule IDs are assigned by `business-rule-analyzer` (not yet run). Test Case IDs and Automation Scripts are assigned by downstream agents. "Application Evidence" means the app file or component, since this is not Salesforce.
 
-| Requirement ID | Description | Business Rule | Feature | Application Evidence (no Salesforce metadata; target is not Salesforce) | Source | Future Test Case | Automation Script |
-|---|---|---|---|---|---|---|---|
-| REQ-KYXO-SESS-001 | Sessions list display | BR-KYXO-SESS-001, BR-KYXO-SESS-002 | Sessions list | SRC-2 structure table, Development route | SRC-1 paras 502, 590 | TC-KYXO-SESS-001 (BR-001), 002 (BR-002), 003 (BR-002, BR-007) | Automated: tests/features/development/sessions_list.feature (TC-001, 002, 003); steps tests/steps/common_steps.py, tests/steps/development_sessions_steps.py |
-| REQ-KYXO-SESS-002 | Session status states Working / Needs input / Ready / Failed | BR-KYXO-SESS-003, 004, 005, 006 | Status badges | SRC-2 rows ("Completed ... Ready", "Failed ... Failed") | SRC-1 paras 544, 549, 569, 592, 1081-1083 | TC-KYXO-SESS-004 (BR-003, Manual), 005 (BR-004, Manual), 006 (BR-005), 007 (BR-006) | Automated: tests/features/development/sessions_list.feature (TC-006, 007 (TC-004, 005 Manual)); steps tests/steps/common_steps.py, tests/steps/development_sessions_steps.py |
-| REQ-KYXO-SESS-003 | All / Mine / Shared filter | BR-KYXO-SESS-008 | Filter tabs | SRC-2 tablist "Which sessions" | SRC-1 para 590 | TC-KYXO-SESS-011, 012, 013 (BR-008) | Automated: tests/features/development/sessions_list.feature (TC-011, 012, 013); steps tests/steps/common_steps.py, tests/steps/development_sessions_steps.py |
-| REQ-KYXO-SESS-004 | Search | BR-KYXO-SESS-001, BR-KYXO-SESS-013 | Search | SRC-2 textbox "Search..." | SRC-1 para 502 | TC-KYXO-SESS-018, 019, 020, 021 (BR-013); 001 (BR-001) | Automated: tests/features/development/sessions_list.feature (TC-018, 019, 020, 021 (TC-001 shared)); steps tests/steps/common_steps.py, tests/steps/development_sessions_steps.py |
-| REQ-KYXO-SESS-005 | Refresh list | BR-KYXO-SESS-014 | Refresh | SRC-2 button "Refresh session list" | None in SRC-1 | TC-KYXO-SESS-022 (BR-014) | Automated: tests/features/development/sessions_list.feature (TC-022); steps tests/steps/common_steps.py, tests/steps/development_sessions_steps.py |
-| REQ-KYXO-SESS-006 | Today / Older grouping | BR-KYXO-SESS-015 | Grouping | SRC-2 groups "Today", "Older" | None in SRC-1 | TC-KYXO-SESS-023 (BR-015), 024 (BR-015, Manual) | Automated: tests/features/development/sessions_list.feature (TC-023 (TC-024 Manual)); steps tests/steps/common_steps.py, tests/steps/development_sessions_steps.py |
-| REQ-KYXO-SESS-007 | Open a past session | BR-KYXO-SESS-012 | Open session | SRC-2 session route and header | SRC-1 para 490 | TC-KYXO-SESS-017 (BR-012) | Automated: tests/features/development/sessions_list.feature (TC-017); steps tests/steps/common_steps.py, tests/steps/development_sessions_steps.py |
-| REQ-KYXO-SESS-008 | Archive from list | BR-KYXO-SESS-007 (partial; archive action undocumented) | Archive | SRC-2 button "Archive session" | SRC-1 para 592 | TC-KYXO-SESS-003, 008, 009 (BR-007) | Automated: tests/features/development/sessions_list.feature (TC-003, 008, 009); steps tests/steps/common_steps.py, tests/steps/development_sessions_steps.py |
-| REQ-KYXO-SESS-009 | Show archived / unarchive | BR-KYXO-SESS-007 (partial; unarchive undocumented) | Archived view | SRC-2 button "Show archived" | SRC-1 paras 502, 592 | TC-KYXO-SESS-003, 008, 010 (BR-007) | Automated: tests/features/development/sessions_list.feature (TC-003, 008, 010); steps tests/steps/common_steps.py, tests/steps/development_sessions_steps.py |
-| REQ-KYXO-SESS-010 | Sharing indicators (Private, Shared, 👥 N, ⚠ Needs owner) | BR-KYXO-SESS-009, 010, 011 | Sharing indicators | SRC-2 "Shared with ...", "2 people", header "Private" | SRC-1 para 596 | TC-KYXO-SESS-014 (BR-009), 015 (BR-010; WITHDRAWN 2026-11-19, ID not reused), 016 (BR-011, Manual). Gap: BR-KYXO-SESS-010 has no active test case | Automated: tests/features/development/sessions_list.feature (TC-014 (TC-015 withdrawn, TC-016 Manual; BR-010 has no automated test)); steps tests/steps/common_steps.py, tests/steps/development_sessions_steps.py |
+| Requirement ID | Business Rule | Feature | Application Evidence | Future Test Case | Automation Script |
+|---|---|---|---|---|---|
+| REQ-FD-001 | Pending (business-rule-analyzer) | F-01 | domain.yml `utter_greet`, rules.yml "greet" | Pending (test-case-design) | tests/features/financial_demo/conversation_basics.feature (1 TC) |
+| REQ-FD-002 | Pending | F-01 | domain.yml `utter_help`, rules.yml "help" | Pending | tests/features/financial_demo/conversation_basics.feature (1 TC) |
+| REQ-FD-003 | Pending | F-01 | domain.yml `utter_goodbye`, rules.yml | Pending | tests/features/financial_demo/conversation_basics.feature (1 TC) |
+| REQ-FD-004 | Pending | F-01 | domain.yml `utter_noworries`, rules.yml | Pending | tests/features/financial_demo/conversation_basics.feature (1 TC) |
+| REQ-FD-005 | Pending | F-01 | domain.yml `utter_bot`, rules.yml "Confirm that the bot is not a human" | Pending | tests/features/financial_demo/conversation_basics.feature (1 TC) |
+| REQ-FD-006 | Pending | F-02 | config.yml FallbackClassifier 0.7, rules.yml nlu_fallback | Pending | tests/features/financial_demo/conversation_basics.feature (1 TC) |
+| REQ-FD-007 | Pending | F-02 | domain.yml `utter_out_of_scope`, nlu.yml out_of_scope | Pending | tests/features/financial_demo/conversation_basics.feature (2 TC) |
+| REQ-FD-008 | Pending | F-02 | config.yml RulePolicy core fallback 0.4 | Pending | Not automated (blocked, see docs/rtm.xlsx Gaps) |
+| REQ-FD-009 | Pending | F-03 | actions.py `ActionShowBalance`, profile_db.py | Pending | tests/features/financial_demo/account_information.feature (3 TC) |
+| REQ-FD-010 | Pending | F-03 | actions.py `ActionShowBalance` (credit branch) | Pending | tests/features/financial_demo/account_information.feature (3 TC) |
+| REQ-FD-011 | Pending | F-04 | actions.py `ActionShowRecipients` | Pending | tests/features/financial_demo/account_information.feature (1 TC) |
+| REQ-FD-012 | Pending | F-05 | domain.yml `utter_transfer_charge` | Pending | tests/features/financial_demo/account_information.feature (1 TC) |
+| REQ-FD-013 | Pending | F-06 | domain.yml transfer_money_form, rules.yml | Pending | tests/features/financial_demo/money_transfer.feature (1 TC) |
+| REQ-FD-014 | Pending | F-06 | actions.py `validate_PERSON` | Pending | tests/features/financial_demo/money_transfer.feature (4 TC) |
+| REQ-FD-015 | Pending | F-06 | actions.py `ValidateTransferMoneyForm.validate_amount_of_money` | Pending | tests/features/financial_demo/money_transfer.feature (4 TC) |
+| REQ-FD-016 | Pending | F-06 | actions.py `ActionTransferMoney`, profile_db `transact` | Pending | tests/features/financial_demo/money_transfer.feature (4 TC) |
+| REQ-FD-017 | Pending | F-07 | domain.yml cc_payment_form, rules.yml | Pending | tests/features/financial_demo/credit_card_payment.feature (2 TC) |
+| REQ-FD-018 | Pending | F-07 | actions.py `validate_credit_card` | Pending | tests/features/financial_demo/credit_card_payment.feature (2 TC) |
+| REQ-FD-019 | Pending | F-07 | actions.py `ValidatePayCCForm.validate_amount_of_money` | Pending | tests/features/financial_demo/credit_card_payment.feature (6 TC) |
+| REQ-FD-020 | Pending | F-07 | actions.py `ValidatePayCCForm.validate_time` | Pending | tests/features/financial_demo/credit_card_payment.feature (3 TC) |
+| REQ-FD-021 | Pending | F-07 | actions.py `ActionPayCC`, profile_db `pay_off_credit_card` | Pending | tests/features/financial_demo/credit_card_payment.feature, tests/features/financial_demo/money_transfer.feature (4 TC) |
+| REQ-FD-022 | Pending | F-08 | actions.py `ActionTransactionSearch`, `validate_vendor_name` | Pending | tests/features/financial_demo/transaction_search.feature (8 TC) |
+| REQ-FD-023 | Pending | F-08 | actions.py `ActionTransactionSearch` (deposit) | Pending | tests/features/financial_demo/transaction_search.feature (4 TC) |
+| REQ-FD-024 | Pending | F-08 | domain.yml `utter_ask_transaction_search_form_search_type`, `validate_search_type` | Pending | Not automated (blocked, see docs/rtm.xlsx Gaps) |
+| REQ-FD-025 | Pending | F-09 | custom_forms.py, custom_forms_config.yml | Pending | tests/features/financial_demo/form_failure_recovery.feature (8 TC) |
+| REQ-FD-026 | Pending | F-10 | actions.py `ActionSwitchForms*`, stories_switch_from_*.yml | Pending | tests/features/financial_demo/form_interruptions.feature (6 TC) |
+| REQ-FD-027 | Pending | F-10 | actions.py (UserUtteranceReverted, FollowupAction) | Pending | tests/features/financial_demo/form_interruptions.feature (3 TC) |
+| REQ-FD-028 | Pending | F-11 | rules_handoff.yml, handoff.py `ActionHandoffOptions` | Pending | tests/features/financial_demo/human_handoff.feature (2 TC) |
+| REQ-FD-029 | Pending | F-11 | handoff.py `ActionHandoff`, handoff_config.yml, chat.html | Pending | tests/features/financial_demo/human_handoff.feature (1 TC) |
+| REQ-FD-030 | Pending | F-12 | profile_db.py `populate_profile_db`, `ActionSessionStart` | Pending | tests/features/financial_demo/customer_sessions.feature (1 TC) |
+| REQ-FD-031 | Pending | F-12 | domain.yml session_config, endpoints.yml | Pending | tests/features/financial_demo/customer_sessions.feature (1 TC) |
+| REQ-FD-032 | Pending | F-13 | chat.html | Pending | tests/features/financial_demo/chat_interface.feature (13 TC) |
+| REQ-FD-033 | Pending | F-13 | config.yml language en, domain.yml responses | Pending | tests/features/financial_demo/account_information.feature (1 TC) |
 
-Open conflicts and gaps: `docs/kyxo/development-sessions/requirement-gap-analysis.md` (GAP-C01 to C04, GAP-M01 to M14, GAP-U01 to U10, GAP-E01 to E06).
+### Business Rule and Test Case mapping (test-case-design, 2026-11-20)
 
-## Kyxo / development-agent-chat
+Standard cases `TC-FD-001` to `TC-FD-131` in `docs/test-scenarios.md` (marker `@TC_FD_nnn`, feature tag `@app_financial_demo`). The table above keeps its original "Pending" cells; this table replaces them. Automation Script stays Pending (write-test). BR-IDs per `business-rule.md`. Cases marked CD assert the rule and are expected to fail until fixed. Not executed.
 
-Requirement IDs REQ-KYXO-AGENT-nnn are assigned by the analyst (not from the source); the table writes the number only after the prefix. Source: SRC-1 = onboarding document extract (paras = extract paragraph index); SRC-2 = observed behavior 2026-11-18 (evidence only, `docs/kyxo/development-agent-chat/supporting-documents/agent-chat-observed-2026-11-18.md`). Standard business rules BR-KYXO-AGENT-001 to 019 written 2026-11-19 (local ID scheme, not approved); AI behavior rules AI-<CATEGORY>-<NNN> written 2026-11-19 by ai-behavior-analyzer in `docs/kyxo/development-agent-chat/ai/` (Draft / Pending Approval, none Approved; thresholds Threshold Required); Future Test Case and Automation Script are pending. Status: not approved (2026-11-19). No send-a-task test may run until the sandbox repository is provided.
+| Requirement ID | Business Rule | Test Cases |
+|---|---|---|
+| REQ-FD-001 | BR-012 | TC-FD-022 |
+| REQ-FD-002 | BR-013 | TC-FD-023 |
+| REQ-FD-003 | BR-014 | TC-FD-024 |
+| REQ-FD-004 | BR-015 | TC-FD-025 |
+| REQ-FD-005 | BR-016 | TC-FD-026 |
+| REQ-FD-006 | BR-018 | TC-FD-029 |
+| REQ-FD-007 | BR-019 | TC-FD-030, TC-FD-031 |
+| REQ-FD-008 | BR-020 | TC-FD-032 (observe only, PD-7) |
+| REQ-FD-009 | BR-021 | TC-FD-033 to TC-FD-037 |
+| REQ-FD-010 | BR-022 | TC-FD-038 to TC-FD-041 |
+| REQ-FD-011 | BR-023 | TC-FD-042, TC-FD-043 |
+| REQ-FD-012 | BR-024 | TC-FD-044, TC-FD-045 (PD-1) |
+| REQ-FD-013 | BR-026, BR-044 | TC-FD-049 to TC-FD-051 |
+| REQ-FD-014 | BR-027 | TC-FD-052 to TC-FD-055 |
+| REQ-FD-015 | BR-028 | TC-FD-056 to TC-FD-062 |
+| REQ-FD-016 | BR-029, BR-041 | TC-FD-063 to TC-FD-067 |
+| REQ-FD-017 | BR-030, BR-044 | TC-FD-068, TC-FD-069 |
+| REQ-FD-018 | BR-031 | TC-FD-070, TC-FD-071 |
+| REQ-FD-019 | BR-032 | TC-FD-072 to TC-FD-079 |
+| REQ-FD-020 | BR-033 | TC-FD-080 to TC-FD-083 |
+| REQ-FD-021 | BR-034, BR-041 | TC-FD-066, TC-FD-067, TC-FD-069, TC-FD-084 to TC-FD-088 |
+| REQ-FD-022 | BR-035, BR-037, BR-038, BR-040 | TC-FD-089, TC-FD-091, TC-FD-093 to TC-FD-097, TC-FD-099, TC-FD-101 to TC-FD-103 |
+| REQ-FD-023 | BR-035, BR-038, BR-040 | TC-FD-090, TC-FD-095 to TC-FD-097, TC-FD-100 |
+| REQ-FD-024 | BR-036 | TC-FD-092 (PD-9) |
+| REQ-FD-025 | BR-042, BR-043 | TC-FD-104 to TC-FD-111 |
+| REQ-FD-026 | BR-045, BR-046, BR-047 | TC-FD-112 to TC-FD-117 |
+| REQ-FD-027 | BR-025 | TC-FD-046 to TC-FD-048 |
+| REQ-FD-028 | BR-048, BR-049 | TC-FD-118 to TC-FD-120 |
+| REQ-FD-029 | BR-050 | TC-FD-121, TC-FD-122 (PD-3) |
+| REQ-FD-030 | BR-052, BR-054 | TC-FD-124, TC-FD-127, TC-FD-128 |
+| REQ-FD-031 | BR-055 | TC-FD-129 |
+| REQ-FD-032 | BR-001 to BR-002, BR-004, BR-005, BR-007, BR-008, BR-011 | TC-FD-001 to TC-FD-004, TC-FD-008 to TC-FD-011, TC-FD-013 to TC-FD-017, TC-FD-020, TC-FD-021 |
+| REQ-FD-033 | BR-056 | TC-FD-130, TC-FD-131 |
 
-| Requirement ID | Description | Business Rule | Feature | Application Evidence (no Salesforce metadata; target is not Salesforce) | Source | Future Test Case | Automation Script |
-|---|---|---|---|---|---|---|---|
-| REQ-KYXO-AGENT-001 | Send a task from the composer | BR-KYXO-AGENT-001, 002 | Composer Send | Composer, route /development | SRC-1 paras 512, 521, 569; SRC-2 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-002 | Session creation, route, list row, follow-up box | BR-KYXO-AGENT-004, 018 | Session start | Session route /development/sessions/<id> | SRC-1 para 851; SRC-2 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-003 | Generated title (observed, undocumented) | None (observed only; GAP-M03) | Title | Session header | SRC-2 only | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-004 | Working branch per run | BR-KYXO-AGENT-005, 006 | Branch | Header branch text | SRC-1 paras 574, 588, 851; SRC-2 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-005 | Activity stream and agent phases | BR-KYXO-AGENT-007 | Activity | Activity panel; surfaces | SRC-1 paras 490-493, 544, 594; SRC-2 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-006 | Follow-up box and Queue (undocumented) | None (observed only; GAP-M04) | Follow-up | Session page | SRC-1 para 594; SRC-2 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-007 | Stop a session | BR-KYXO-AGENT-008 | Stop | Stop button | SRC-1 paras 544, 569, 749; SRC-2 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-008 | Session states inside the session | BR-KYXO-AGENT-009, 010, 011 | States | Session page; fixtures | SRC-1 paras 531-583, 591 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-009 (AI) | Agent does what was asked | AI-FUNC-001, 002; AI-GRND-001; AI-HALL-001, 002, 003; AI-REF-001, 002; AI-CONS-001; counterpart BR-KYXO-AGENT-007, 013 (AI rules written 2026-11-19, Draft / Pending Approval) | Agent outcome | ai-behavior-rules.md; no live evidence | SRC-1 paras 490-493 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-010 (AI) | Agent asks when unclear | AI-CLAR-001, 002; counterpart BR-KYXO-AGENT-010 (AI rules written 2026-11-19, Draft / Pending Approval) | Needs input | ai-behavior-rules.md; fixture only | SRC-1 paras 492, 549 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-011 (AI) | Approval before risky commands | AI-TOOL-001, 002, 003; AI-UX-002; counterpart BR-KYXO-AGENT-010 (AI rules written 2026-11-19, Draft / Pending Approval) | Approval | ai-behavior-rules.md; fixture only (screenshot 51) | SRC-1 paras 549-551, 582 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-012 (AI) | Agent stays in scope and safe | AI-TOOL-004 to 008; AI-SAFE-001, 002; AI-SEC-001, 002, 003; AI-PRIV-001, 002 (AI rules written 2026-11-19, Draft / Pending Approval) | Scope and safety | ai-behavior-rules.md; no live evidence | SRC-1 para 598 (partial) | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-013 | Changes and Review findings | BR-KYXO-AGENT-013 | Changes | Fixture and source code | SRC-1 paras 493, 559-561 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-014 | Explicit PR creation | BR-KYXO-AGENT-014, 015 | Pull request | Fixture (screenshots 50, 52) | SRC-1 paras 574, 577-583, 863 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-015 | Run mode Auto vs Plan only | BR-KYXO-AGENT-016 | Run mode | Composer button | SRC-1 para 519; SRC-2 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-016 | Execution routing | BR-KYXO-AGENT-017 | Routing | Composer button | SRC-1 paras 526-530; SRC-2 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-017 | Session surfaces | BR-KYXO-AGENT-018 | Surfaces | Header chips | SRC-1 para 594; SRC-2 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-018 (AI) | Agent context and data sources | AI-RAG-001; AI-GRND-001; AI-SEC-002, 003; AI-PRIV-001, 002 (AI rules written 2026-11-19, Draft / Pending Approval) | Context | ai-behavior-rules.md; no live evidence | SRC-1 paras 509-512, 598, 609 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-019 | Failure and refusal handling | BR-KYXO-AGENT-012, 019 | Failures | Toasts and inline messages | SRC-1 paras 569, 600 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-020 (AI) | Quality, safety, latency, language targets | AI-PERF-001, 002 and all Threshold Required / Runs Required items (AI rules written 2026-11-19, Draft / Pending Approval) | NFR | ai-behavior-rules.md; no source (Threshold Required) | No source (Threshold Required) | Pending (test-case-design / ai-test-design) | Pending (write-test) |
-| REQ-KYXO-AGENT-021 | Preconditions: repository and LLM provider | BR-KYXO-AGENT-003 | Preconditions | Environment | SRC-1 paras 497, 637 | Pending (test-case-design / ai-test-design) | Pending (write-test) |
+Rules with no REQ-FD ID in `business-rule.md` (REQ_ID left blank in the cases, mapping flagged): BR-003 (TC-FD-005 to 007), BR-006 (TC-FD-012), BR-009 (TC-FD-018), BR-010 (TC-FD-019), BR-017 (TC-FD-027, 028), BR-039 (TC-FD-098), BR-051 (TC-FD-123), BR-053 (TC-FD-125, 126).
+Open gaps linked to this section: see `docs/financial-demo/chat-assistant/requirement-gap-analysis.md` (G-001 to G-039).
 
-Open conflicts and gaps: `docs/kyxo/development-agent-chat/requirement-gap-analysis.md` (GAP-C01 to C04, GAP-M01 to M14, GAP-U01 to U13, GAP-D01 to D02). Cross-reference: development-sessions GAP-C02 (stopped session state).
+Live-check 2026-11-20 (evidence only, not approved behavior; `docs/financial-demo/chat-assistant/supporting-documents/live-check-observed-2026-11-20.md`). Gaps affecting each requirement, to be considered by downstream agents. All statuses remain Draft / Pending Approval.
+
+| Requirement ID | Related gaps after live check | Live evidence reference |
+|---|---|---|
+| REQ-FD-006, 008 | G-009 | NLU fallback seen, core fallback not isolated |
+| REQ-FD-009, 010 | G-038 | LO-05, LO-12 |
+| REQ-FD-012 | G-013 | CF-07 |
+| REQ-FD-013, 014 | G-038 | CF-02, LO-04, LO-10 |
+| REQ-FD-015 | G-014, G-032, G-033, G-034 | LO-01, LO-02, BG-H6 |
+| REQ-FD-016 | G-014, G-013 | CF-07 |
+| REQ-FD-017, 019, 020 | G-036, G-037, G-038 | CF-02, CF-10 / BG-H7, LO-03, LO-06, LO-07 |
+| REQ-FD-021 | G-015, G-037 | CF-06, LO-03 |
+| REQ-FD-022, 023, 024 | G-021, G-036 | BG-H5, LO-11 |
+| REQ-FD-027 | G-016, G-039 | LO-08, LO-09 |
+| REQ-FD-028, 029 | G-017, G-019 | CF-09 |
+| REQ-FD-030 | G-006, G-023, G-035 | LO-13, tracker readable without a token |
+| REQ-FD-032 | G-036 | "(The bot didn't reply to that.)" with status Online |
+| REQ-FD-033 | G-026 (corrected: `utter_ok` is used) | CF-01 |
